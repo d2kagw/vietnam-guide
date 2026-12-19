@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where we ate, drank and swam in Vietnam</title>
+<meta name="description" content="Az and Corey's Vietnam picks: rooftops, beach clubs, restaurants and street food in Da Nang, Hoi An, Hanoi and Ninh Binh.">
+<meta property="og:title" content="Where we ate, drank and swam in Vietnam">
+<meta property="og:description" content="Rooftops, beach clubs and food in Da Nang, Hoi An, Hanoi and Ninh Binh. Spin for tonight's plan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+  :root{
+    --paper:#F1F4EF; --ink:#1C2420; --muted:#56605A; --rule:#CDD5CE; --white:#FFFFFF;
+    --danang:#17627E; --hoian:#C98A12; --hanoi:#962B23; --ninhbinh:#3D6A47; --saigon:#7A2E5C;
+    --sign:"Big Shoulders Display","Arial Narrow",sans-serif;
+    --body:"Be Vietnam Pro",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.55 var(--body)}
+  a{color:inherit}
+  button{font:inherit;color:inherit}
+  :focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:3px}
+  .wrap{max-width:48rem;margin:0 auto;padding:0 1.25rem}
+
+  /* hero */
+  header.hero{padding:3.25rem 0 1.5rem}
+  .hero h1{font:900 clamp(3rem,13vw,6.4rem)/.86 var(--sign);margin:0 0 1.25rem;text-transform:uppercase}
+  .hero .wrap > p{max-width:34rem;margin:0 0 .6rem;color:var(--muted)}
+  .hero .wrap > p strong{color:var(--ink);font-weight:500}
+  ol.route{list-style:none;margin:1.75rem 0 0;padding:0;display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+  ol.route li{display:flex;align-items:center;gap:.4rem}
+  ol.route li+li::before{content:"";width:.9rem;height:2px;background:var(--ink);opacity:.35}
+  ol.route button{display:inline-flex;align-items:baseline;gap:.45rem;padding:.4rem .75rem .32rem;border:0;color:var(--white);cursor:pointer;font:700 1.25rem/1 var(--sign);text-transform:uppercase;letter-spacing:.02em;border-radius:3px}
+  ol.route button span{font:500 .75rem/1 var(--body);opacity:.88;text-transform:none;letter-spacing:0}
+
+  /* spinner: the one loud thing */
+  .spin{margin:2rem 0 0;background:var(--ink);color:var(--paper);border-radius:10px;padding:1.4rem 1.25rem 1.5rem}
+  .spin h2{font:900 clamp(2rem,7.5vw,3rem)/.95 var(--sign);text-transform:uppercase;margin:0 0 1rem}
+  .spin label{display:block;font-size:.85rem;color:#B9C3BC;margin:0 0 .4rem}
+  .chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:0 0 1rem}
+  .chips button{border:1.5px solid #6D7A72;background:transparent;color:var(--paper);border-radius:999px;padding:.45rem .8rem;font-size:.88rem;cursor:pointer}
+  .chips button[aria-pressed="true"]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+  .reel{position:relative;margin:.25rem 0 1rem;min-height:6.2rem;border-radius:6px;background:var(--c,#3A453F);color:var(--white);padding:1rem 1.1rem;box-shadow:inset 0 0 0 3px var(--c,#3A453F),inset 0 0 0 5px rgba(255,255,255,.5);transition:background-color .2s}
+  .reel .r-name{font:900 clamp(1.8rem,7vw,2.6rem)/1 var(--sign);text-transform:uppercase;margin:0}
+  .reel .r-meta{font-size:.9rem;opacity:.92;margin:.35rem 0 0}
+  .reel .r-what{font-size:.95rem;margin:.6rem 0 0}
+  .reel .r-links{display:flex;gap:1rem;margin:.75rem 0 0;font-size:.9rem;font-weight:500}
+  .reel .r-links a,.reel .r-links button{background:none;border:0;padding:0;text-align:left;color:var(--white);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+  .go{width:100%;border:0;border-radius:6px;padding:.95rem;background:var(--hoian);color:var(--ink);font:900 1.6rem/1 var(--sign);text-transform:uppercase;letter-spacing:.04em;cursor:pointer}
+  .go:active{transform:translateY(1px)}
+
+  /* filter */
+  .filter{position:sticky;top:0;z-index:1000;background:var(--paper);border-bottom:1px solid var(--rule);padding:.7rem 0 .55rem;margin-top:2.25rem}
+  .filter .row{display:flex;gap:.4rem;overflow-x:auto;scrollbar-width:none}
+  .filter .row::-webkit-scrollbar{display:none}
+  .filter .row button{flex:none;font-weight:500;font-size:.9rem;padding:.5rem .85rem;border:1.5px solid var(--ink);background:transparent;border-radius:999px;cursor:pointer}
+  .filter .row button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+  .tally{font-size:.8rem;color:var(--muted);margin:.45rem 0 0}
+
+  #map{height:min(58vh,26rem);margin:1.25rem 0 0;border-radius:8px;border:1px solid var(--rule);z-index:1}
+  .pin{width:16px;height:16px;border-radius:50%;background:var(--c);border:2.5px solid var(--white);box-shadow:0 1px 3px rgba(0,0,0,.35)}
+  .pin.done{opacity:.45}
+  .leaflet-popup-content{font:400 .9rem/1.4 var(--body);margin:.75rem .9rem}
+  .leaflet-popup-content b{font-weight:700;font-size:1rem}
+
+  /* cities */
+  section.city{padding:2.5rem 0 .5rem}
+  .sign{display:inline-block;background:var(--c);color:var(--white);padding:.5rem 1rem .35rem;border-radius:4px;box-shadow:inset 0 0 0 3px var(--c),inset 0 0 0 5px rgba(255,255,255,.55)}
+  .sign h2{margin:0;font:900 clamp(2.6rem,10vw,4.2rem)/.9 var(--sign);text-transform:uppercase}
+  .intro{margin:1rem 0 .25rem;color:var(--muted);max-width:38rem}
+  h3.group{font:700 1.45rem/1.1 var(--sign);text-transform:uppercase;letter-spacing:.03em;margin:1.75rem 0 .25rem;color:var(--c)}
+  ul.places{list-style:none;margin:0;padding:0}
+  ul.places li{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center;border-top:1px solid var(--rule);padding:.85rem 0}
+  ul.places li:last-child{border-bottom:1px solid var(--rule)}
+  ul.places a{text-decoration:none;display:block}
+  .name{font-weight:700;font-size:1.08rem}
+  a:hover .name{text-decoration:underline;text-decoration-color:var(--c);text-decoration-thickness:2px;text-underline-offset:3px}
+  .where{display:block;font-size:.85rem;color:var(--muted)}
+  .what{display:block;font-size:.95rem;margin-top:.15rem}
+  .tick{width:2.75rem;height:2.75rem;border-radius:50%;border:2px solid var(--c);background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--c)}
+  .tick svg{width:1.2rem;height:1.2rem;opacity:.25}
+  .tick[aria-pressed="true"]{background:var(--c);color:var(--white)}
+  .tick[aria-pressed="true"] svg{opacity:1}
+  li.done .name{text-decoration:line-through;text-decoration-thickness:2px}
+  .note{margin:1.25rem 0 0;padding:.9rem 1rem;border-left:4px solid var(--c);background:var(--white);font-size:.95rem}
+  .stay{margin:1.25rem 0 0;font-size:.9rem;color:var(--muted)}
+  [hidden]{display:none !important}
+
+  footer{padding:3rem 0 4rem;font-size:.85rem;color:var(--muted)}
+  footer p{margin:.3rem 0;max-width:36rem}
+  footer button{background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>Where we ate, drank and swam in Vietnam</h1>
+    <p><strong>From Az and Corey.</strong> Every place here is somewhere we actually went in November 2025, pulled from our Swarm check-ins.</p>
+    <p>Can't decide? Spin for tonight's plan. Then tick places off as you go. Your ticks stay on your phone.</p>
+    <ol class="route" aria-label="Our route, in order. Tap a city to jump the map there.">
+      <li><button type="button" data-fly="danang" style="background:var(--danang)">Da Nang <span>4–18 Nov</span></button></li>
+      <li><button type="button" data-fly="hoian" style="background:var(--hoian)">Hoi An <span>14–15 Nov</span></button></li>
+      <li><button type="button" data-fly="hanoi" style="background:var(--hanoi)">Hanoi <span>18–24 Nov</span></button></li>
+      <li><button type="button" data-fly="ninhbinh" style="background:var(--ninhbinh)">Ninh Binh <span>day trip</span></button></li>
+    </ol>
+
+    <section class="spin" aria-labelledby="spin-h">
+      <h2 id="spin-h">Where are we going tonight?</h2>
+      <label id="lab-city">We're in</label>
+      <div class="chips" role="group" aria-labelledby="lab-city" id="spin-city"></div>
+      <label id="lab-vibe">We want</label>
+      <div class="chips" role="group" aria-labelledby="lab-vibe" id="spin-vibe"></div>
+      <div class="reel" id="reel" aria-live="polite">
+        <p class="r-name">Spin it</p>
+        <p class="r-meta">Pick a city and a vibe, then hit the button.</p>
+      </div>
+      <button type="button" class="go" id="go">Spin</button>
+    </section>
+  </div>
+</header>
+
+<nav class="filter" aria-label="Show only">
+  <div class="wrap">
+    <div class="row" role="group" id="filter"></div>
+    <p class="tally" id="tally"></p>
+  </div>
+</nav>
+
+<main class="wrap">
+  <div id="map" role="region" aria-label="Map of every place"></div>
+  <div id="cities"></div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Map links search by name and address. Everything was showing as open on Google Maps in December 2026, but hours change over the holidays, so check before heading out.</p>
+    <p><button type="button" id="reset">Clear my ticks</button></p>
+    <p>Have the best trip.</p>
+  </div>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const CITIES = {
+  danang:  {name:"Da Nang",  color:"var(--danang)",  hex:"#17627E", center:[16.07,108.24], zoom:13,
+    intro:"Our base for two weeks. Most of the good stuff runs along Võ Nguyên Giáp, the beach road behind My Khe beach, so you can walk between the beach clubs.",
+    stay:"We stayed at Altara Suites on the beach road."},
+  hoian:   {name:"Hoi An",   color:"var(--hoian)",   hex:"#C98A12", center:[15.893,108.338], zoom:13,
+    intro:"About 40 minutes south of Da Nang. We stayed out by Cửa Đại beach and went into the Ancient Town at night for the lanterns.",
+    stay:"We stayed at Ahoy Hoi An Boutique Resort & Spa on Cửa Đại.",
+    note:"Christmas and NYE: The Shore Club has announced a Christmas Eve dinner party, a Christmas Day event and a NYE party with DJs, live music and fireworks over An Bang. Book early."},
+  hanoi:   {name:"Hanoi",    color:"var(--hanoi)",   hex:"#962B23", center:[21.04,105.846], zoom:14,
+    intro:"We stayed near Trúc Bạch lake, just north of the Old Quarter. The streets around Cửa Bắc are great for phở, coffee and bia hơi."},
+  ninhbinh:{name:"Ninh Binh",color:"var(--ninhbinh)",hex:"#3D6A47", center:[20.235,105.93], zoom:12,
+    intro:"A big day trip about two hours south of Hanoi: limestone karsts, rice paddies and river caves. Absolutely worth it."},
+  saigon:  {name:"Saigon",   color:"var(--saigon)",  hex:"#7A2E5C", center:[10.776,106.701], zoom:15,
+    intro:"Not part of this trip. These two are from a short stopover in 2024, in case you're passing through."}
+};
+
+const CATS = {
+  rooftop:{label:"Rooftop bars", group:"Rooftop bars"},
+  beach:{label:"Beach clubs", group:"Beach clubs"},
+  food:{label:"Restaurants", group:"Restaurants"},
+  street:{label:"Street food", group:"Street food"},
+  beer:{label:"Bars and beer", group:"Bars and beer"},
+  cafe:{label:"Cafes", group:"Cafes"},
+  see:{label:"Things to see", group:"Things to see"}
+};
+
+// [id, city, cat, name, where, what, lat, lng, maps query]
+const P = [
+ ["esco","danang","beach","Esco Beach","Lô 12 Võ Nguyên Giáp, My Khe","Beach bar, lounge and restaurant right on the sand. Ran a ticketed NYE party last year, so watch their socials for 2026.",16.06599,108.2463,"Esco Beach Bar Lounge Restaurant Vo Nguyen Giap Da Nang"],
+ ["maia","danang","beach","Maia Beach Bar","284 Võ Nguyên Giáp, Ngũ Hành Sơn","Beach bar with live music, beach volleyball, a surf school and seafood.",16.05168,108.24864,"Maia Beach Bar 284 Vo Nguyen Giap Da Nang"],
+ ["lounge","danang","beach","Lounge Beach Bar","1C Võ Nguyên Giáp, My Khe","Beachfront bar and restaurant with a balcony looking over My Khe.",16.06733,108.24622,"Lounge Beach Bar Restaurant 1C Vo Nguyen Giap Da Nang"],
+ ["nhaan","danang","food","Nhà An","101 Hồ Nghinh, An Hải","Local Vietnamese plus vegan dishes. We went back more than once. Get the big shared bánh xèo.",16.07496,108.24308,"Nha An Restaurant 101 Ho Nghinh Da Nang"],
+ ["myhanh","danang","food","My Hanh","03–05 Võ Nguyên Giáp","Big seafood restaurant on the beach road. Pick your seafood from the tanks.",16.06525,108.24629,"My Hanh Restaurant Vo Nguyen Giap Da Nang"],
+ ["cincin","danang","food","CinCin Pizzeria","Lô 11B2 Đinh Thị Hòa, An Hải","Sourdough pizza for when you need a break from phở.",16.07335,108.23722,"CinCin Pizzeria Dinh Thi Hoa Da Nang"],
+ ["kyoto","danang","food","Kyoto Sushi & Teppanyaki","Lô 9–10 Võ Nguyên Giáp","Sushi and teppanyaki on the beach road.",16.06642,108.246,"Kyoto Sushi Seafood Teppanyaki Vo Nguyen Giap Da Nang"],
+ ["kichi","danang","food","Kichi Kichi","Vincom Plaza, level 4, Ngô Quyền","Conveyor-belt hotpot buffet. Fun, cheap, and the mall has air-con.",16.07156,108.23042,"Kichi Kichi Vincom Plaza Da Nang"],
+ ["sontra","danang","street","Son Tra Night Market","37 Lý Nam Đế, An Hải, near the Dragon Bridge","Seafood stalls and souvenirs, roughly 5:30pm till late. We went twice.",16.06061,108.23125,"Son Tra Night Market 37 Ly Nam De Da Nang"],
+ ["cotien","danang","street","Bánh mì Cô Tiên","Kiệt 80/10 Trần Phú, Hải Châu","Bánh mì famous for its barbecued pork belly. It's down a lane, so trust the map.",16.06968,108.22348,"Banh mi Co Tien 80 Tran Phu Da Nang"],
+ ["chao","danang","street","Bánh mì chảo cart","Đông Kinh Nghĩa Thục, An Hải","Sizzling pan bánh mì: eggs, pâté and meats served in the skillet with bread to dunk.",16.07958,108.24336,"Banh Mi Chao Dong Kinh Nghia Thuc Da Nang"],
+ ["eastwest","danang","beer","East West Brewing Co.","1A Võ Nguyên Giáp, My Khe","Beachfront brewpub brewing on site, with open-fire cooking.",16.0675,108.24623,"East West Brewing Company 1A Vo Nguyen Giap Da Nang"],
+ ["bianha","danang","beer","Bia Nhà Brewhouse","Lô 24 Lê Ninh, An Hải","Local Da Nang craft beer, a couple of doors from CinCin.",16.07305,108.23745,"Bia Nha Brewhouse Le Ninh Da Nang"],
+ ["ic","danang","beer","InterContinental Sun Peninsula","Bãi Bắc, Sơn Trà peninsula","Worth the drive up the peninsula even if you're not staying. Long Bar for sunset cocktails, Citron for the view, and La Maison 1888 for a Michelin-recognised French splurge. Book ahead.",16.12255,108.30715,"InterContinental Danang Sun Peninsula Resort"],
+ ["tan","danang","cafe","Tân Coffee","Nguyễn Thiện Thuật, Hải Châu","Cafe on the city side of the river.",16.0565,108.2208,"Tan Coffee Nguyen Thien Thuat Da Nang"],
+ ["golden","danang","see","Golden Bridge, Ba Na Hills","About 45 minutes west of town","The bridge held up by giant stone hands. Go early, before the crowds.",15.99457,107.99628,"Golden Bridge Ba Na Hills"],
+ ["mykhe","danang","see","My Khe beach","The whole east side of town","Long city beach. All the beach clubs sit behind it.",16.0731,108.2475,"My Khe Beach Da Nang"],
+
+ ["shore","hoian","beach","The Shore Club","An Bang beach","Beach club with a seafood and Vietnamese restaurant. Big Christmas and NYE program.",15.91456,108.33917,"The Shore Club An Bang Beach Hoi An"],
+ ["home","hoian","food","HOME Hoi An","14 La Hối, An Hội, Ancient Town","Vietnamese restaurant just over the bridge from the old town, with very good reviews. Good for dinner after a lantern walk.",15.87567,108.32511,"HOME Hoi An 14 La Hoi"],
+ ["goda","hoian","food","Gỗ Đá Bar & Restaurant","310 Cửa Đại","Vietnamese restaurant at the Goda boutique hotel, on the beach road.",15.88601,108.35077,"Go Da Bar Restaurant 310 Cua Dai Hoi An"],
+
+ ["summit","hanoi","rooftop","The Summit","Pan Pacific, 1 Thanh Niên, Ba Đình","20th-floor rooftop above West Lake and Trúc Bạch. Go for sunset.",21.04975,105.84005,"The Summit Pan Pacific Hanoi"],
+ ["moonlight","hanoi","rooftop","Moonlight Sky Bar","94 Mã Mây, Hoàn Kiếm, Old Quarter","Sky bar and restaurant over the Old Quarter rooftops.",21.03435,105.85322,"Moonlight Sky Bar 94 Ma May Hanoi"],
+ ["zaynab","hanoi","food","Zaynab","12 Hàng Lược, Old Quarter","Halal restaurant in the Old Quarter.",21.0379,105.8479,"Zaynab Restaurant 12 Hang Luoc Hanoi"],
+ ["pho","hanoi","street","Phở on Cửa Bắc","Phở Yến at 66 and Phở Yến Béo at 86 Cửa Bắc","Two phở shops a few doors apart. Yến Béo is the famous one, known for its crispy brisket.",21.0434,105.8428,"Pho Yen Beo 86 Cua Bac Hanoi"],
+ ["biahoi","hanoi","beer","Bia Hơi 99","99 Nguyễn Trường Tộ, Ba Đình","Fresh draught bia hơi on plastic stools. Cheap and very local.",21.0429,105.8439,"99 Nguyen Truong To Ba Dinh Hanoi"],
+ ["mercy","hanoi","cafe","Mercy Coffee","48A Cửa Bắc, Trúc Bạch","Matcha and coffee, open 7am to 11pm.",21.044,105.8432,"Mercy Coffee 48A Cua Bac Hanoi"],
+
+ ["trangan","ninhbinh","see","Tràng An","Tràng An boat wharf","Rowboat tour through river caves and karsts, about 2–3 hours.",20.25425,105.9189,"Trang An Scenic Landscape Complex"],
+ ["mua","ninhbinh","see","Mua Caves","Khê Hạ, near Tam Cốc","A sweaty climb of about 500 steps to the Lying Dragon viewpoint over the paddies. Open 6am to 6pm.",20.23082,105.93748,"Mua Caves Ninh Binh"],
+ ["sister","ninhbinh","cafe","SisterFields","Tam Cốc road","Brunch cafe. A good refuel stop between Tràng An and Mua.",20.21552,105.93414,"SisterFields Cafe Tam Coc Ninh Binh"],
+
+ ["secret","saigon","rooftop","Secret Garden","158 Pasteur, District 1","Rooftop restaurant hung with paper lanterns, serving home-style Vietnamese food.",10.7795,106.6992,"Secret Garden Restaurant 158 Pasteur Ho Chi Minh"],
+ ["broma","saigon","rooftop","Broma: Not A Bar","41 Nguyễn Huệ, District 1","Rooftop bar over the Nguyễn Huệ walking street. Mixed signals on whether it's still open, so check before you go.",10.77286,106.70463,"Broma Not A Bar 41 Nguyen Hue Ho Chi Minh"]
+].map(r => ({id:r[0],city:r[1],cat:r[2],name:r[3],where:r[4],what:r[5],ll:[r[6],r[7]],url:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(r[8])}));
+
+const STORE = "vn-guide-ticks";
+let ticks = new Set(JSON.parse(localStorage.getItem(STORE) || "[]"));
+const save = () => localStorage.setItem(STORE, JSON.stringify([...ticks]));
+const el = (t, a = {}, kids = []) => { const n = document.createElement(t); for (const [k,v] of Object.entries(a)) { if (k === "text") n.textContent = v; else if (k === "style") n.style.cssText = v; else n.setAttribute(k, v); } kids.forEach(k => n.append(k)); return n; };
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const TICK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+
+/* ---------- map ---------- */
+const map = L.map("map", {scrollWheelZoom:false}).setView([16.05,106.6], 6);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+}).addTo(map);
+const markers = {};
+P.forEach(p => {
+  const icon = L.divIcon({className:"", html:`<div class="pin${ticks.has(p.id)?" done":""}" style="--c:${CITIES[p.city].hex}"></div>`, iconSize:[16,16], iconAnchor:[8,8]});
+  const pop = el("div", {}, [el("b",{text:p.name}), el("br"), el("span",{text:CATS[p.cat].label+", "+CITIES[p.city].name}), el("br"), el("a",{href:p.url,target:"_blank",rel:"noopener",text:"Open in Google Maps"})]);
+  markers[p.id] = L.marker(p.ll, {icon, title:p.name}).bindPopup(pop).addTo(map);
+});
+const fitVisible = ids => { const pts = ids.map(id => markers[id].getLatLng()); if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(.25), {maxZoom:14, animate:!reduced}); };
+fitVisible(P.filter(p => p.city !== "saigon").map(p => p.id));
+
+document.querySelectorAll("[data-fly]").forEach(b => b.addEventListener("click", () => {
+  const c = CITIES[b.dataset.fly];
+  document.getElementById("map").scrollIntoView({block:"center"});
+  map.flyTo(c.center, c.zoom, {animate:!reduced, duration:1.2});
+}));
+
+/* ---------- lists ---------- */
+const citiesEl = document.getElementById("cities");
+const rowEls = {};
+for (const [cid, c] of Object.entries(CITIES)) {
+  const sec = el("section", {class:"city", id:cid, style:`--c:${c.color}`}, [el("div",{class:"sign"},[el("h2",{text:c.name})]), el("p",{class:"intro",text:c.intro})]);
+  for (const [cat, meta] of Object.entries(CATS)) {
+    const items = P.filter(p => p.city === cid && p.cat === cat);
+    if (!items.length) continue;
+    const ul = el("ul", {class:"places"});
+    items.forEach(p => {
+      const tick = el("button", {type:"button", class:"tick", "aria-pressed":String(ticks.has(p.id)), "aria-label":"Been to "+p.name});
+      tick.innerHTML = TICK_SVG;
+      const li = el("li", {class:ticks.has(p.id)?"done":""}, [
+        el("a", {href:p.url, target:"_blank", rel:"noopener"}, [el("span",{class:"name",text:p.name}), el("span",{class:"where",text:p.where}), el("span",{class:"what",text:p.what})]),
+        tick
+      ]);
+      tick.addEventListener("click", () => {
+        ticks.has(p.id) ? ticks.delete(p.id) : ticks.add(p.id);
+        save(); syncTick(p.id); tally();
+      });
+      rowEls[p.id] = li; ul.append(li);
+    });
+    sec.append(el("div", {class:"group-block", "data-cat":cat}, [el("h3",{class:"group",text:meta.group}), ul]));
+  }
+  if (c.note) sec.append(el("p",{class:"note",text:c.note}));
+  if (c.stay) sec.append(el("p",{class:"stay",text:c.stay}));
+  citiesEl.append(sec);
+}
+function syncTick(id){
+  const on = ticks.has(id), li = rowEls[id];
+  li.classList.toggle("done", on);
+  li.querySelector(".tick").setAttribute("aria-pressed", String(on));
+  const pin = markers[id].getElement()?.querySelector(".pin"); if (pin) pin.classList.toggle("done", on);
+}
+function tally(){
+  const n = ticks.size;
+  document.getElementById("tally").textContent = n ? `You've ticked off ${n} of ${P.length}. ${n >= P.length ? "Legends." : n >= 10 ? "Strong work." : "Keep going."}` : `${P.length} places. Tap the circle next to one once you've been.`;
+}
+tally();
+document.getElementById("reset").addEventListener("click", () => { ticks.clear(); save(); P.forEach(p => syncTick(p.id)); tally(); });
+
+/* ---------- filter ---------- */
+const filterEl = document.getElementById("filter");
+[["all","Everything"], ...Object.entries(CATS).map(([k,v]) => [k,v.label])].forEach(([k,label], i) => {
+  const b = el("button", {type:"button", "data-f":k, "aria-pressed":String(i===0), text:label});
+  b.addEventListener("click", () => applyFilter(k));
+  filterEl.append(b);
+});
+function applyFilter(f){
+  filterEl.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === f)));
+  document.querySelectorAll(".group-block").forEach(g => g.hidden = f !== "all" && g.dataset.cat !== f);
+  document.querySelectorAll("section.city").forEach(s => s.hidden = !s.querySelector(".group-block:not([hidden])"));
+  const vis = P.filter(p => f === "all" || p.cat === f);
+  P.forEach(p => vis.includes(p) ? markers[p.id].addTo(map) : markers[p.id].remove());
+  vis.forEach(p => syncTick(p.id));
+  fitVisible((f === "all" ? vis.filter(p => p.city !== "saigon") : vis).map(p => p.id));
+}
+
+/* ---------- spinner ---------- */
+const VIBES = {
+  any:{label:"Surprise us", cats:Object.keys(CATS)},
+  view:{label:"Drinks with a view", cats:["rooftop","beach"]},
+  dinner:{label:"A proper dinner", cats:["food"]},
+  cheap:{label:"Cheap eats", cats:["street"]},
+  beers:{label:"Beers", cats:["beer"]},
+  coffee:{label:"Coffee", cats:["cafe"]},
+  explore:{label:"Something to see", cats:["see"]}
+};
+let spinCity = "danang", spinVibe = "any";
+function chipGroup(id, opts, get, set){
+  const g = document.getElementById(id);
+  opts.forEach(([k,label]) => {
+    const b = el("button", {type:"button", "aria-pressed":String(k===get()), text:label});
+    b.addEventListener("click", () => { set(k); g.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x===b))); });
+    g.append(b);
+  });
+}
+chipGroup("spin-city", [...Object.entries(CITIES).filter(([k]) => k !== "saigon").map(([k,c]) => [k,c.name]), ["anywhere","Anywhere"]], () => spinCity, v => spinCity = v);
+chipGroup("spin-vibe", Object.entries(VIBES).map(([k,v]) => [k,v.label]), () => spinVibe, v => spinVibe = v);
+
+const reel = document.getElementById("reel"), go = document.getElementById("go");
+function showReel(p, final){
+  reel.style.setProperty("--c", CITIES[p.city].hex);
+  reel.replaceChildren(el("p",{class:"r-name",text:p.name}), el("p",{class:"r-meta",text:CATS[p.cat].label+", "+CITIES[p.city].name}));
+  if (!final) return;
+  const showOnMap = el("button",{type:"button",text:"Show on the map"});
+  showOnMap.addEventListener("click", () => { applyFilter("all"); document.getElementById("map").scrollIntoView({block:"center"}); map.flyTo(p.ll, 16, {animate:!reduced}); markers[p.id].openPopup(); });
+  reel.append(el("p",{class:"r-what",text:p.what}), el("p",{class:"r-links"},[el("a",{href:p.url,target:"_blank",rel:"noopener",text:"Open in Google Maps"}), showOnMap]));
+}
+let lastPick = null;
+go.addEventListener("click", () => {
+  const pool = P.filter(p => p.city !== "saigon" && (spinCity === "anywhere" || p.city === spinCity) && VIBES[spinVibe].cats.includes(p.cat));
+  if (!pool.length) {
+    reel.style.setProperty("--c", "#3A453F");
+    reel.replaceChildren(el("p",{class:"r-name",text:"Nothing here"}), el("p",{class:"r-meta",text:`We didn't find any ${VIBES[spinVibe].label.toLowerCase()} in ${CITIES[spinCity]?.name || "that spot"}. Try another vibe or city.`}));
+    return;
+  }
+  const choices = pool.length > 1 ? pool.filter(p => p !== lastPick) : pool;
+  const pick = choices[Math.floor(Math.random() * choices.length)];
+  lastPick = pick;
+  if (reduced) { showReel(pick, true); return; }
+  go.disabled = true;
+  const steps = 16; let i = 0;
+  const tickFn = () => {
+    if (i < steps) { showReel(pool[(Math.random() * pool.length) | 0], false); i++; setTimeout(tickFn, 40 + i * i * 0.9); }
+    else { showReel(pick, true); go.disabled = false; }
+  };
+  tickFn();
+});
+</script>
+</body>
+</html>
